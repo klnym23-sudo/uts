@@ -1,0 +1,71 @@
+import os
+import csv
+import json
+import logging
+
+# --- 1. Konfigurasi logging ---
+logging.basicConfig(
+    filename='data/log_presensi.log',
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+# --- 2. Membuat folder data ---
+folder = 'data'
+if not os.path.exists(folder):
+    os.makedirs(folder)
+    logging.info("Folder 'data' berhasil dibuat.")
+else:
+    logging.info("Folder 'data' sudah ada, lanjut ke proses berikutnya.")
+
+# --- 3. Menulis data presensi ke CSV ---
+csv_path = os.path.join(folder, 'presensi.csv')
+data_presensi = [
+    ["nim", "nama", "hadir_uts"],
+    ["23001", "Andi", 1],
+    ["23002", "Budi", 0],
+    ["23003", "Citra", 1]
+]
+
+try:
+    with open(csv_path, mode='w', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        writer.writerows(data_presensi)
+    logging.info("Data presensi berhasil ditulis ke CSV.")
+except Exception as e:
+    logging.error(f"Gagal menulis CSV: {e}")
+    print("Terjadi kesalahan saat menulis file CSV.")
+
+# --- 4. Membaca kembali CSV dan menghitung ringkasan ---
+try:
+    with open(csv_path, mode='r', encoding='utf-8') as file:
+        reader = csv.DictReader(file)
+        total = 0
+        hadir = 0
+        for row in reader:
+            total += 1
+            if row["hadir_uts"] == "1":
+                hadir += 1
+
+        persentase = (hadir / total) * 100 if total > 0 else 0
+
+    # Simpan hasil ke JSON
+    ringkasan = {
+        "total_mahasiswa": total,
+        "hadir": hadir,
+        "persentase_hadir": f"{persentase:.2f}%"
+    }
+
+    json_path = os.path.join(folder, 'ringkasan.json')
+    with open(json_path, mode='w', encoding='utf-8') as jf:
+        json.dump(ringkasan, jf, indent=4)
+
+    logging.info("Ringkasan kehadiran berhasil disimpan ke JSON.")
+    print("Proses selesai! Ringkasan kehadiran tersimpan di data/ringkasan.json.")
+
+except FileNotFoundError:
+    logging.error("File CSV tidak ditemukan saat membaca.")
+    print("Gagal membaca file CSV: file tidak ditemukan.")
+except Exception as e:
+    logging.error(f"Gagal membaca atau menulis data: {e}")
+    print("Terjadi kesalahan saat memproses data.")
